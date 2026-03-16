@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ボクシングクイズ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* タイトル画面 */
+    #start-screen {
+      text-align: center;
+      color: white;
+    }
+
+    .glove-icon {
+      font-size: 72px;
+      margin-bottom: 16px;
+      display: block;
+      animation: punch 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes punch {
+      from { transform: rotate(-10deg) scale(1); }
+      to   { transform: rotate(10deg) scale(1.1); }
+    }
+
+    #start-screen h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
+    }
+
+    #start-screen p {
+      font-size: 14px;
+      color: #aab4c8;
+      margin-bottom: 32px;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #e94560, #c0392b);
+      color: white;
+      border: none;
+      padding: 16px 48px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(233, 69, 96, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+      letter-spacing: 1px;
+    }
+
+    .btn-start:active {
+      transform: scale(0.96);
+      box-shadow: 0 3px 10px rgba(233, 69, 96, 0.3);
+    }
+
+    /* クイズ画面 */
+    #quiz-screen {
+      display: none;
+    }
+
+    .progress-bar-wrap {
+      background: rgba(255,255,255,0.15);
+      border-radius: 50px;
+      height: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #e94560, #f39c12);
+      border-radius: 50px;
+      transition: width 0.4s ease;
+    }
+
+    .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      color: #aab4c8;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    .quiz-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 24px 20px;
+      color: white;
+    }
+
+    .question-number {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e94560;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .choice-btn {
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.15);
+      color: white;
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      line-height: 1.4;
+    }
+
+    .choice-btn:active {
+      transform: scale(0.98);
+    }
+
+    .choice-btn:not(:disabled):hover {
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .choice-btn.correct {
+      background: rgba(46, 204, 113, 0.25);
+      border-color: #2ecc71;
+      color: #2ecc71;
+    }
+
+    .choice-btn.wrong {
+      background: rgba(231, 76, 60, 0.25);
+      border-color: #e74c3c;
+      color: #e74c3c;
+    }
+
+    .choice-btn:disabled {
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .feedback.show { display: block; }
+
+    .feedback.correct-fb {
+      background: rgba(46, 204, 113, 0.15);
+      border: 1px solid rgba(46, 204, 113, 0.4);
+      color: #a8e6cf;
+    }
+
+    .feedback.wrong-fb {
+      background: rgba(231, 76, 60, 0.15);
+      border: 1px solid rgba(231, 76, 60, 0.4);
+      color: #f1948a;
+    }
+
+    .feedback-label {
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .btn-next {
+      width: 100%;
+      margin-top: 20px;
+      background: linear-gradient(135deg, #e94560, #c0392b);
+      color: white;
+      border: none;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 14px;
+      cursor: pointer;
+      display: none;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 1px;
+    }
+
+    .btn-next.show { display: block; }
+
+    .btn-next:active {
+      transform: scale(0.97);
+    }
+
+    /* 結果画面 */
+    #result-screen {
+      display: none;
+      text-align: center;
+      color: white;
+    }
+
+    .result-icon {
+      font-size: 64px;
+      margin-bottom: 12px;
+    }
+
+    #result-screen h2 {
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .score-circle {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 6px solid #e94560;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 24px auto;
+      background: rgba(233, 69, 96, 0.1);
+      box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+    }
+
+    .score-num {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .score-denom {
+      font-size: 14px;
+      color: #aab4c8;
+      margin-top: 4px;
+    }
+
+    .rank {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #f39c12;
+    }
+
+    .rank-msg {
+      font-size: 14px;
+      color: #aab4c8;
+      margin-bottom: 32px;
+      padding: 0 16px;
+      line-height: 1.6;
+    }
+
+    .review-list {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .review-list h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #aab4c8;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .review-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .review-item:last-child { border-bottom: none; }
+
+    .review-mark {
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .review-q {
+      color: #cdd6e0;
+    }
+
+    .btn-retry {
+      background: linear-gradient(135deg, #e94560, #c0392b);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(233, 69, 96, 0.4);
+      transition: transform 0.15s;
+      letter-spacing: 1px;
+    }
+
+    .btn-retry:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- タイトル画面 -->
+  <div id="start-screen">
+    <span class="glove-icon">🥊</span>
+    <h1>ボクシングクイズ</h1>
+    <p>ボクシングの知識を試してみよう！<br>全10問の4択クイズに挑戦！</p>
+    <button class="btn-start" onclick="startQuiz()">スタート</button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="quiz-meta">
+      <span id="question-counter">問題 1 / 10</span>
+      <span id="score-counter">スコア: 0</span>
+    </div>
+    <div class="quiz-card">
+      <div class="question-number" id="q-number">QUESTION 1</div>
+      <div class="question-text" id="q-text"></div>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback">
+        <div class="feedback-label" id="feedback-label"></div>
+        <div id="feedback-body"></div>
+      </div>
+    </div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">次の問題へ →</button>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen">
+    <div class="result-icon" id="result-icon"></div>
+    <h2 id="result-title"></h2>
+    <div class="score-circle">
+      <div class="score-num" id="result-score"></div>
+      <div class="score-denom">/ 10問正解</div>
+    </div>
+    <div class="rank" id="result-rank"></div>
+    <div class="rank-msg" id="result-msg"></div>
+    <div class="review-list">
+      <h3>📋 問題の振り返り</h3>
+      <div id="review-items"></div>
+    </div>
+    <button class="btn-retry" onclick="restartQuiz()">🔄 もう一度挑戦</button>
+  </div>
+
+</div>
+
+<script>
+  const questions = [
+    {
+      q: "ボクシングのリングの形は何形？",
+      choices: ["丸形", "三角形", "四角形", "六角形"],
+      answer: 2,
+      explanation: "ボクシングのリングは四角形（正方形）です。英語で「square」とも呼ばれます。"
+    },
+    {
+      q: "プロボクシングの世界主要4団体に含まれないのはどれ？",
+      choices: ["WBA", "WBC", "WBO", "WWE"],
+      answer: 3,
+      explanation: "WWEはプロレス団体です。ボクシングの主要4団体はWBA・WBC・IBF・WBOです。"
+    },
+    {
+      q: "ボクシングのラウンド間の休憩時間は何秒？",
+      choices: ["30秒", "60秒", "90秒", "120秒"],
+      answer: 1,
+      explanation: "ラウンド間のインターバルは60秒（1分）です。この間にセコンドが選手のケアを行います。"
+    },
+    {
+      q: "井上尚弥選手のニックネームは？",
+      choices: ["ゴールデンボーイ", "タイソン", "モンスター", "キング"],
+      answer: 2,
+      explanation: "井上尚弥選手のニックネームは「モンスター」です。世界4団体王座を統一した世界最高峰のボクサーの一人です。"
+    },
+    {
+      q: "ノックダウン後、レフェリーが数えるカウントの最大数は？",
+      choices: ["8", "9", "10", "12"],
+      answer: 2,
+      explanation: "レフェリーは最大10カウントを数えます。10カウント以内に立ち上がれない場合はKO（ノックアウト）となります。"
+    },
+    {
+      q: "ボクシングの試合でゴングを鳴らすのは1ラウンド何分？",
+      choices: ["1分", "2分", "3分", "4分"],
+      answer: 2,
+      explanation: "プロボクシングの1ラウンドは3分です。アマチュアでは2〜3分のルールがあります。"
+    },
+    {
+      q: "「アリシャッフル」で有名な伝説のボクサーは誰？",
+      choices: ["ジョー・フレイジャー", "ジョージ・フォアマン", "モハメド・アリ", "シュガー・レイ・レナード"],
+      answer: 2,
+      explanation: "モハメド・アリが「アリシャッフル」と呼ばれる独特のフットワークで有名です。「蝶のように舞い、蜂のように刺す」という言葉でも知られています。"
+    },
+    {
+      q: "ボクシングのグローブの重さを表す単位は？",
+      choices: ["グラム（g）", "オンス（oz）", "ポンド（lb）", "キログラム（kg）"],
+      answer: 1,
+      explanation: "グローブの重さはオンス（oz）で表されます。試合用は8〜10oz、練習用は12〜16ozが一般的です。"
+    },
+    {
+      q: "ボクシングのクラス分けで最も体重が重いクラスは？",
+      choices: ["ライトヘビー級", "クルーザー級", "ヘビー級", "スーパーヘビー級"],
+      answer: 2,
+      explanation: "プロボクシングの最重量クラスはヘビー級です。体重制限なし（またはクルーザー級超）が条件となっています。"
+    },
+    {
+      q: "日本人初の世界ボクシング王者は誰？",
+      choices: ["具志堅用高", "ファイティング原田", "白井義男", "輪島功一"],
+      answer: 2,
+      explanation: "白井義男選手が1952年にフライ級でNBA世界王座を獲得し、日本人初の世界ボクシング王者となりました。"
+    }
+  ];
+
+  let currentIndex = 0;
+  let score = 0;
+  let answered = false;
+  let results = [];
+
+  function startQuiz() {
+    currentIndex = 0;
+    score = 0;
+    answered = false;
+    results = [];
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    showQuestion();
+  }
+
+  function showQuestion() {
+    answered = false;
+    const q = questions[currentIndex];
+    const total = questions.length;
+
+    document.getElementById('progress-bar').style.width = ((currentIndex / total) * 100) + '%';
+    document.getElementById('question-counter').textContent = `問題 ${currentIndex + 1} / ${total}`;
+    document.getElementById('score-counter').textContent = `スコア: ${score}`;
+    document.getElementById('q-number').textContent = `QUESTION ${currentIndex + 1}`;
+    document.getElementById('q-text').textContent = q.q;
+
+    const choicesEl = document.getElementById('choices');
+    choicesEl.innerHTML = '';
+    q.choices.forEach((c, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = `${['Ａ', 'Ｂ', 'Ｃ', 'Ｄ'][i]}．${c}`;
+      btn.onclick = () => selectAnswer(i);
+      choicesEl.appendChild(btn);
+    });
+
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    document.getElementById('btn-next').className = 'btn-next';
+  }
+
+  function selectAnswer(selected) {
+    if (answered) return;
+    answered = true;
+
+    const q = questions[currentIndex];
+    const buttons = document.querySelectorAll('.choice-btn');
+    const isCorrect = selected === q.answer;
+
+    if (isCorrect) score++;
+
+    buttons.forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === q.answer) btn.classList.add('correct');
+      else if (i === selected && !isCorrect) btn.classList.add('wrong');
+    });
+
+    results.push({ question: q.q, correct: isCorrect });
+
+    const fb = document.getElementById('feedback');
+    const label = document.getElementById('feedback-label');
+    const body = document.getElementById('feedback-body');
+
+    if (isCorrect) {
+      fb.className = 'feedback correct-fb show';
+      label.textContent = '✅ 正解！';
+    } else {
+      fb.className = 'feedback wrong-fb show';
+      label.textContent = `❌ 不正解…　正解は「${q.choices[q.answer]}」`;
+    }
+    body.textContent = q.explanation;
+
+    const btnNext = document.getElementById('btn-next');
+    btnNext.className = 'btn-next show';
+    btnNext.textContent = currentIndex === questions.length - 1 ? '結果を見る 🏆' : '次の問題へ →';
+  }
+
+  function nextQuestion() {
+    currentIndex++;
+    if (currentIndex >= questions.length) {
+      showResult();
+    } else {
+      showQuestion();
+    }
+  }
+
+  function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    const rs = document.getElementById('result-screen');
+    rs.style.display = 'block';
+
+    document.getElementById('progress-bar').style.width = '100%';
+    document.getElementById('result-score').textContent = score;
+
+    let icon, title, rank, msg;
+    if (score === 10) {
+      icon = '🏆'; title = '完全制覇！'; rank = 'チャンピオン級';
+      msg = '満点達成！ボクシングマスターです！圧倒的な強さで全問正解、リングの支配者にふさわしい実力の持ち主です。';
+    } else if (score >= 8) {
+      icon = '🥇'; title = 'すごい！'; rank = 'ランカー級';
+      msg = `${score}問正解！ボクシングに精通した実力者です。あと少しで満点だったのに、惜しい！`;
+    } else if (score >= 6) {
+      icon = '🥈'; title = 'よくできました！'; rank = '中堅ファイター級';
+      msg = `${score}問正解！ボクシングの基本知識はバッチリ。さらに知識を磨けばチャンピオンも夢ではありません！`;
+    } else if (score >= 4) {
+      icon = '🥉'; title = 'まあまあ！'; rank = '新人ボクサー級';
+      msg = `${score}問正解！ボクシングへの興味が芽生えてきましたね。試合を観てもっと知識を深めましょう！`;
+    } else {
+      icon = '🩹'; title = 'もう一度！'; rank = 'ジム入会前レベル';
+      msg = `${score}問正解。ボクシングは奥深いスポーツです。まずは基礎から学んでリベンジしてみましょう！`;
+    }
+
+    document.getElementById('result-icon').textContent = icon;
+    document.getElementById('result-title').textContent = title;
+    document.getElementById('result-rank').textContent = rank;
+    document.getElementById('result-msg').textContent = msg;
+
+    const reviewEl = document.getElementById('review-items');
+    reviewEl.innerHTML = '';
+    results.forEach((r, i) => {
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = `<span class="review-mark">${r.correct ? '✅' : '❌'}</span><span class="review-q">Q${i + 1}. ${r.question}</span>`;
+      reviewEl.appendChild(div);
+    });
+  }
+
+  function restartQuiz() {
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
